@@ -1,0 +1,200 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --surface-canvas: #f3f7f5;
+    --surface-card: #ffffff;
+    --surface-muted: #e9f1ed;
+    --border-subtle: #d4e1da;
+    --ink-primary: #0d1e17;
+    --ink-muted: #4e665c;
+  }
+
+  .dark {
+    --surface-canvas: #060f0c;
+    --surface-card: #0c1a15;
+    --surface-muted: #12251e;
+    --border-subtle: #1c352b;
+    --ink-primary: #edf5f1;
+    --ink-muted: #8da99d;
+  }
+
+  * {
+    @apply border-[#d4e1da] dark:border-[#1c352b];
+  }
+
+  html {
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    letter-spacing: -0.008em;
+    line-height: 1.5;
+    background-color: var(--surface-canvas);
+    color: var(--ink-primary);
+  }
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card-surface {
+    @apply bg-white dark:bg-[#0c1a15] border border-[#d4e1da] dark:border-[#1c352b] rounded-2xl shadow-soft transition-colors;
+  }
+
+  .glass-header {
+    @apply bg-white/85 dark:bg-[#08130f]/85 backdrop-blur-md border-b border-[#d4e1da] dark:border-[#1c352b];
+  }
+}
+
+/* Ledger & Stock Hero Animations */
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes dashFlow {
+  0% { stroke-dashoffset: 48; }
+  100% { stroke-dashoffset: 0; }
+}
+
+@keyframes ledgerSlideIn {
+  0% { opacity: 0; transform: translateY(-10px) scale(0.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes shimmerPulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.9; }
+}
+
+@keyframes kenBurns {
+  0% { transform: scale(1) translate(0, 0); }
+  50% { transform: scale(1.06) translate(-1%, -0.8%); }
+  100% { transform: scale(1) translate(0, 0); }
+}
+
+@keyframes fadeSlideUp {
+  0% { opacity: 0; transform: translateY(14px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeScaleIn {
+  0% { opacity: 0; transform: scale(0.97); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes barGrow {
+  0% { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
+}
+
+@keyframes scanSweep {
+  0% { top: 12%; opacity: 0.25; }
+  15% { opacity: 1; }
+  50% { top: 84%; opacity: 1; }
+  85% { opacity: 1; }
+  100% { top: 12%; opacity: 0.25; }
+}
+
+@keyframes shimmerSweep {
+  0% { transform: translateX(-130%); }
+  100% { transform: translateX(230%); }
+}
+
+.animate-float-slow {
+  animation: floatSlow 5.5s ease-in-out infinite;
+}
+
+.animate-dash-flow {
+  stroke-dasharray: 6 6;
+  animation: dashFlow 2.2s linear infinite;
+}
+
+.animate-ledger-row {
+  animation: ledgerSlideIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-shimmer-pulse {
+  animation: shimmerPulse 3.2s ease-in-out infinite;
+}
+
+.animate-ken-burns {
+  animation: kenBurns 20s ease-in-out infinite;
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-scale-in {
+  animation: fadeScaleIn 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-bar-grow {
+  transform-origin: left center;
+  animation: barGrow 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-scan-sweep {
+  animation: scanSweep 3s ease-in-out infinite;
+}
+
+.shimmer-cta {
+  position: relative;
+  overflow: hidden;
+}
+
+.shimmer-cta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.24), transparent);
+  transform: translateX(-130%);
+  animation: shimmerSweep 4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-dash-flow,
+  .animate-ledger-row,
+  .animate-shimmer-pulse,
+  .animate-ken-burns,
+  .animate-fade-up,
+  .animate-scale-in,
+  .animate-bar-grow,
+  .animate-scan-sweep,
+  .shimmer-cta::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(19, 107, 83, 0.25);
+  border-radius: 9999px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(66, 164, 134, 0.28);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(19, 107, 83, 0.45);
+}

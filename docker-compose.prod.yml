@@ -1,0 +1,93 @@
+# Production stack for a single VM (e.g. Oracle Cloud Always Free ARM VM).
+#   1. Copy .env.example to .env and replace every secret value
+#   2. docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+#   3. Put Caddy (see Caddyfile.example) or Nginx in front of ports 8080/3000 for automatic HTTPS.
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-inventory_tracking}
+      MYSQL_USER: ${DB_USER:-inventory}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env}
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --max-connections=100
+      --innodb-buffer-pool-size=512M
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h localhost -uroot"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  app:
+    build: .
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      PORT: 8080
+      JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=60}
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-inventory_tracking}
+      DB_USER: ${DB_USER:-inventory}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_SSL_MODE: DISABLED                    # traffic stays inside the private Docker network
+      DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
+      DB_MAX_POOL_SIZE: ${DB_MAX_POOL_SIZE:-12}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (32+ characters)}
+      JWT_TTL_MINUTES: ${JWT_TTL_MINUTES:-480}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?set CORS_ALLOWED_ORIGINS in .env}
+      REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-true}
+      LOGIN_MAX_FAILURES: ${LOGIN_MAX_FAILURES:-5}
+      LOGIN_LOCK_MINUTES: ${LOGIN_LOCK_MINUTES:-15}
+      EMAIL_ALERTS_ENABLED: ${EMAIL_ALERTS_ENABLED:-false}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USER: ${MAIL_USER:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@inventory-tracker.local}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-true}
+      MAIL_SMTP_STARTTLS: ${MAIL_SMTP_STARTTLS:-true}
+      FEEDBACK_INBOX_EMAIL: ${FEEDBACK_INBOX_EMAIL:-}
+      FEEDBACK_ADMIN_KEY: ${FEEDBACK_ADMIN_KEY:-}
+    ports:
+      # Bound to loopback so plain HTTP is not exposed directly; put Caddy/Nginx in front on this host.
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 45s
+      retries: 3
+
+  web:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      # Put Caddy/Nginx with HTTPS in front of this port in production.
+      - "127.0.0.1:${WEB_PORT:-3000}:80"
+
+volumes:
+  db_data:

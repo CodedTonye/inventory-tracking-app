@@ -6,6 +6,6 @@ public enum MovementType {
     SALE,
     RETURN,
     ADJUSTMENT,
-    TRANSFER_IN,
-    TRANSFER_OUT
+    TRANSFER_IN,    // used from v2 (branches)
+    TRANSFER_OUT    // used from v2 (branches)
 }

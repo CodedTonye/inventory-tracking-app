@@ -1,0 +1,12 @@
+# Example Caddy reverse proxy config for Oracle Cloud VM (automatic free Let's Encrypt HTTPS).
+# Replace api.yourdomain.com (or app.yourdomain.com) with your real domain, then copy to /etc/caddy/Caddyfile.
+#
+# Option A: Host BOTH frontend and backend on Oracle Cloud (single domain):
+#   app.yourdomain.com {
+#       reverse_proxy 127.0.0.1:3000
+#   }
+#
+# Option B: Host frontend on Vercel and backend API on Oracle Cloud:
+#   api.yourdomain.com {
+#       reverse_proxy 127.0.0.1:8080
+#   }

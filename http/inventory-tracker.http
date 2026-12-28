@@ -1,0 +1,104 @@
+### Inventory Tracker: step-by-step requests (IntelliJ HTTP Client; VS Code "REST Client" works too).
+### Run them top to bottom. The first call stores the token for the rest.
+
+### 1. Register a business and its owner
+POST http://localhost:8080/api/auth/register
+Content-Type: application/json
+
+{
+  "businessName": "Demo Store",
+  "currency": "USD",
+  "timezone": "UTC",
+  "ownerName": "Demo Owner",
+  "email": "owner@demo.test",
+  "password": "ChangeMe123"
+}
+
+> {% client.global.set("token", response.body.accessToken); %}
+
+### 2. Log in (any time later)
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "email": "owner@demo.test", "password": "ChangeMe123" }
+
+> {% client.global.set("token", response.body.accessToken); %}
+
+### 3. Set the default low-stock percentage to 25
+PUT http://localhost:8080/api/settings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Demo Store", "currency": "USD", "timezone": "UTC", "defaultLowStockPct": 25 }
+
+### 4. Create a dealer
+POST http://localhost:8080/api/dealers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Fresh Foods Ltd", "phone": "+10000000000", "email": "sales@freshfoods.test", "paymentTerms": "Net 14" }
+
+> {% client.global.set("dealerId", response.body.id); %}
+
+### 5. Create a product with 20 units in stock (reference level defaults to 20)
+POST http://localhost:8080/api/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "sku": "RICE-5", "name": "Rice 5kg", "unit": "bag", "category": "Grocery",
+  "costPrice": 8.00, "sellingPrice": 11.50, "openingQuantity": 20,
+  "preferredDealerId": {{dealerId}}
+}
+
+> {% client.global.set("productId", response.body.id); %}
+
+### 6. Sell 12 bags: stock drops to 8. The alert level is 25% of 20 = 5, so no alert yet
+POST http://localhost:8080/api/sales
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "paymentMethod": "CASH", "items": [ { "productId": {{productId}}, "quantity": 12 } ] }
+
+### 7. Sell 4 more: stock is 4, which is at or below 5, so a LOW_STOCK alert is raised
+POST http://localhost:8080/api/sales
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "paymentMethod": "CASH", "items": [ { "productId": {{productId}}, "quantity": 4 } ] }
+
+### 8. See the alert
+GET http://localhost:8080/api/notifications
+Authorization: Bearer {{token}}
+
+### 9. Turn the alert into an order task for the preferred dealer
+POST http://localhost:8080/api/tasks/from-product/{{productId}}
+Authorization: Bearer {{token}}
+
+### 10. Create a purchase order, place it, then receive it
+POST http://localhost:8080/api/purchases
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "dealerId": {{dealerId}}, "refNo": "PO-001", "items": [ { "productId": {{productId}}, "quantity": 30, "unitCost": 8.20 } ] }
+
+> {% client.global.set("purchaseId", response.body.id); client.global.set("itemId", response.body.items[0].id); %}
+
+###
+POST http://localhost:8080/api/purchases/{{purchaseId}}/place
+Authorization: Bearer {{token}}
+
+###
+POST http://localhost:8080/api/purchases/{{purchaseId}}/receive
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "lines": [ { "itemId": {{itemId}}, "quantity": 30 } ] }
+
+### 11. Stock ledger for the product: opening, two sales, one purchase
+GET http://localhost:8080/api/stock/movements?productId={{productId}}
+Authorization: Bearer {{token}}
+
+### 12. Dashboard
+GET http://localhost:8080/api/dashboard
+Authorization: Bearer {{token}}
