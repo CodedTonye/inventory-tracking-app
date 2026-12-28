@@ -43,6 +43,7 @@ import {
   generateDemoReceiptPdf,
 } from '../utils/demoPdf';
 import { downloadBlob } from '../utils/format';
+import { getCached, getScopeFromJwt, setCached } from '../utils/offlineDb';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? '';
 const TOKEN_KEY = 'verdant-token';
@@ -106,12 +107,16 @@ function buildQuery(params: Record<string, string | number | boolean | null | un
 async function request<T>(
   method: string,
   path: string,
-  options?: { body?: unknown; headers?: Record<string, string>; rawText?: boolean }
+  options?: { body?: unknown; headers?: Record<string, string>; rawText?: boolean; skipOfflineCache?: boolean }
 ): Promise<T> {
   const token = getToken();
   const headers: Record<string, string> = { ...(options?.headers ?? {}) };
   if (options?.body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  const cacheableGet =
+    method === 'GET' && !options?.rawText && !options?.skipOfflineCache && !path.startsWith('/api/admin/');
+  const scopeInfo = cacheableGet ? getScopeFromJwt(token) : null;
 
   let res: Response;
   try {
@@ -125,11 +130,17 @@ async function request<T>(
       REQUEST_TIMEOUT_MS
     );
   } catch (err) {
+    if (scopeInfo) {
+      const cached = await getCached<T>(scopeInfo.scope, path);
+      if (cached !== null) {
+        return cached;
+      }
+    }
     const timedOut = err instanceof DOMException && err.name === 'AbortError';
     throw new ApiError(
       timedOut
         ? 'The server took too long to respond. Please check your connection and try again.'
-        : 'Cannot reach the server right now. Check your internet connection or try Interactive Demo Mode.',
+        : 'You appear to be offline and no cached copy is available for this view yet.',
       0
     );
   }
@@ -158,7 +169,11 @@ async function request<T>(
   if (options?.rawText) {
     return (await res.text()) as T;
   }
-  return (await res.json()) as T;
+  const data = (await res.json()) as T;
+  if (scopeInfo) {
+    void setCached(scopeInfo.scope, path, data);
+  }
+  return data;
 }
 
 async function requestBlob(method: string, path: string): Promise<Blob> {
@@ -369,14 +384,30 @@ export const api = {
     isDemoMode()
       ? demoWrap(() => demoStore.returnSaleItems(id, body))
       : request<SaleResponse>('POST', `/api/sales/${id}/return`, { body }),
-  downloadSaleReceiptPdf: async (id: number, receiptNo?: string) => {
+  downloadSaleReceiptPdf: async (
+    id: number,
+    receiptNo?: string,
+    offlineFallback?: { sale: SaleResponse; settings: SettingsResponse; products: ProductResponse[] }
+  ) => {
     if (isDemoMode()) {
       const sale = demoStore.getSale(id);
       generateDemoReceiptPdf(demoStore.getSettings(), sale, demoStore.getAllActiveProducts());
       return;
     }
-    const blob = await requestBlob('GET', `/api/sales/${id}/receipt`);
-    downloadBlob(`receipt-${receiptNo || id}.pdf`, blob);
+    if (id < 0 && offlineFallback) {
+      generateDemoReceiptPdf(offlineFallback.settings, offlineFallback.sale, offlineFallback.products);
+      return;
+    }
+    try {
+      const blob = await requestBlob('GET', `/api/sales/${id}/receipt`);
+      downloadBlob(`receipt-${receiptNo || id}.pdf`, blob);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 0 && offlineFallback) {
+        generateDemoReceiptPdf(offlineFallback.settings, offlineFallback.sale, offlineFallback.products);
+        return;
+      }
+      throw err;
+    }
   },
 
   // Tasks

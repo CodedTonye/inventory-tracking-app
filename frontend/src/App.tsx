@@ -4,6 +4,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
 import { ConfirmProvider } from './context/ConfirmContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { OfflineProvider } from './context/OfflineContext';
 import { AppShell } from './components/layout/AppShell';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { AuthPage } from './features/auth/AuthPage';
@@ -68,9 +69,11 @@ export function App() {
         <ToastProvider>
           <ConfirmProvider>
             <AuthProvider>
-              <BrowserRouter>
-                <ProtectedRoutes />
-              </BrowserRouter>
+              <OfflineProvider>
+                <BrowserRouter>
+                  <ProtectedRoutes />
+                </BrowserRouter>
+              </OfflineProvider>
             </AuthProvider>
           </ConfirmProvider>
         </ToastProvider>

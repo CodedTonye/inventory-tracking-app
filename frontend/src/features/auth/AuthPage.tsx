@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Sun, Moon, Sparkles, ArrowRight } from 'lucide-react';
+import { Sun, Moon, Sparkles, ArrowRight, Download } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useToast } from '../../context/ToastContext';
+import { useOffline } from '../../context/OfflineContext';
 import { ApiError } from '../../api/client';
 import { Button } from '../../components/ui/Button';
 import { Input, Select } from '../../components/ui/Input';
@@ -42,6 +43,7 @@ export function AuthPage() {
 
   const { login, register, enterDemo } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { canInstall, isIosInstallable, triggerInstall } = useOffline();
   const toast = useToast();
   const navigate = useNavigate();
 
@@ -234,6 +236,16 @@ export function AuthPage() {
       {/* Right form panel */}
       <div className="lg:col-span-6 xl:col-span-6 flex flex-col justify-center p-6 sm:p-10 relative">
         <div className="absolute top-5 right-5 flex items-center gap-2">
+          {(canInstall || isIosInstallable) && (
+            <button
+              type="button"
+              onClick={() => void triggerInstall()}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-forest-500/40 bg-forest-700 hover:bg-forest-600 text-xs font-bold text-white transition-all shadow-sm"
+            >
+              <Download className="w-3.5 h-3.5 text-gold-300" />
+              Install App
+            </button>
+          )}
           <button
             type="button"
             onClick={toggleTheme}

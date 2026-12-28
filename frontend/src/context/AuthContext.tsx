@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { api, getToken, isDemoMode, setDemoMode, setToken } from '../api/client';
 import { demoStore } from '../api/demoStore';
 import { Role, SettingsResponse, UserResponse } from '../types/api';
+import { clearScopeCache, getScopeFromJwt } from '../utils/offlineDb';
 
 const STASHED_TOKEN_KEY = 'inventory-stashed-real-token';
 
@@ -65,6 +66,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
+    const scopeInfo = getScopeFromJwt(getToken());
+    if (scopeInfo) {
+      void clearScopeCache(scopeInfo.scope);
+    }
     sessionStorage.removeItem(STASHED_TOKEN_KEY);
     setCanReturnToAccount(false);
     setToken(null);

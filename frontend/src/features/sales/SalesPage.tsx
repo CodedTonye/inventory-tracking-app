@@ -15,9 +15,10 @@ import {
   CheckCircle2,
   FileDown,
 } from 'lucide-react';
-import { api } from '../../api/client';
+import { api, ApiError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useOffline } from '../../context/OfflineContext';
 import { PaymentMethod, ProductResponse, SaleResponse, SaleStatus, SaleSummary } from '../../types/api';
 import { formatDateTime, formatMoney } from '../../utils/format';
 import { Button } from '../../components/ui/Button';
@@ -45,7 +46,8 @@ const makeIdempotencyKey = () =>
     : `sale-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
 export function SalesPage() {
-  const { settings, isManagerUp, refreshMeta } = useAuth();
+  const { settings, demo, isManagerUp, refreshMeta } = useAuth();
+  const { isOnline, queueOfflineSale } = useOffline();
   const toast = useToast();
   const currency = settings?.currency ?? 'NGN';
 
@@ -120,6 +122,15 @@ export function SalesPage() {
     if (tab === 'history') loadSales();
   }, [tab, loadSales]);
 
+  useEffect(() => {
+    const onSynced = () => {
+      void loadProducts(posSearch);
+      if (tab === 'history') void loadSales();
+    };
+    window.addEventListener('inventory:offline-synced', onSynced);
+    return () => window.removeEventListener('inventory:offline-synced', onSynced);
+  }, [loadProducts, loadSales, posSearch, tab]);
+
   const filteredPosProducts = useMemo(() => {
     const q = posSearch.trim().toLowerCase();
     return products.filter(
@@ -166,22 +177,62 @@ export function SalesPage() {
     e.preventDefault();
     if (cart.length === 0) return;
     setCheckingOut(true);
-    try {
-      const paidVal = isCredit ? Number(amountPaid || 0) : total;
-      const sale = await api.checkout(
-        {
-          customerName: customerName.trim() || undefined,
-          discount: discountNum > 0 ? discountNum : undefined,
-          paymentMethod: paidVal > 0 ? paymentMethod : null,
-          amountPaid: isCredit ? paidVal : undefined,
-          items: cart.map((c) => ({
-            productId: c.product.id,
-            quantity: c.quantity,
-            unitPrice: isManagerUp && c.unitPrice !== c.product.sellingPrice ? c.unitPrice : null,
-          })),
-        },
-        idempotencyKey
+    const paidVal = isCredit ? Number(amountPaid || 0) : total;
+    const salePayload = {
+      customerName: customerName.trim() || undefined,
+      discount: discountNum > 0 ? discountNum : undefined,
+      paymentMethod: paidVal > 0 ? paymentMethod : null,
+      amountPaid: isCredit ? paidVal : undefined,
+      items: cart.map((c) => ({
+        productId: c.product.id,
+        quantity: c.quantity,
+        unitPrice: isManagerUp && c.unitPrice !== c.product.sellingPrice ? c.unitPrice : null,
+      })),
+    };
+
+    const queueLocally = async () => {
+      const offlineSale = await queueOfflineSale({
+        idempotencyKey,
+        payload: salePayload,
+        displayItems: cart.map((c) => ({
+          productId: c.product.id,
+          productName: c.product.name,
+          unit: c.product.unit,
+          quantity: c.quantity,
+          unitPrice: c.unitPrice,
+        })),
+        subtotal,
+        discount: discountNum,
+        total,
+        amountPaid: paidVal,
+        paymentMethod: paidVal > 0 ? paymentMethod : null,
+      });
+      toast.warning(
+        `Sale ${offlineSale.receiptNo} saved offline`,
+        'Receipt is ready now. Stock & sale will sync automatically when internet returns.'
       );
+      setLastCompletedSale(offlineSale);
+      setCart([]);
+      setCustomerName('');
+      setDiscount('0');
+      setIsCredit(false);
+      setAmountPaid('');
+      setIdempotencyKey(makeIdempotencyKey());
+      await loadProducts(posSearch);
+    };
+
+    try {
+      if (!demo && !isOnline) {
+        if (isCredit && !customerName.trim()) {
+          throw new Error('A customer name is required when the sale is not paid in full');
+        }
+        if (discountNum > subtotal) {
+          throw new Error('The discount is bigger than the sale amount');
+        }
+        await queueLocally();
+        return;
+      }
+      const sale = await api.checkout(salePayload, idempotencyKey);
       toast.success(`Sale ${sale.receiptNo} completed`, `Total: ${formatMoney(sale.total, currency)}`);
       setLastCompletedSale(sale);
       setCart([]);
@@ -190,18 +241,31 @@ export function SalesPage() {
       setIsCredit(false);
       setAmountPaid('');
       setIdempotencyKey(makeIdempotencyKey());
-      await Promise.all([loadProducts(), refreshMeta()]);
+      await Promise.all([loadProducts(posSearch), refreshMeta()]);
     } catch (err) {
+      if (!demo && err instanceof ApiError && err.status === 0) {
+        try {
+          await queueLocally();
+          return;
+        } catch (queueErr) {
+          toast.error('Offline save failed', queueErr instanceof Error ? queueErr.message : undefined);
+          return;
+        }
+      }
       toast.error('Checkout failed', err instanceof Error ? err.message : undefined);
     } finally {
       setCheckingOut(false);
     }
   };
 
-  const handleDownloadReceipt = async (saleId: number, receiptNo: string) => {
+  const handleDownloadReceipt = async (saleId: number, receiptNo: string, saleObj?: SaleResponse) => {
     setDownloadingReceiptId(saleId);
     try {
-      await api.downloadSaleReceiptPdf(saleId, receiptNo);
+      const offlineFallback =
+        saleObj && settings
+          ? { sale: saleObj, settings, products }
+          : undefined;
+      await api.downloadSaleReceiptPdf(saleId, receiptNo, offlineFallback);
       toast.success('Receipt downloaded', `Saved receipt-${receiptNo}.pdf`);
     } catch (err) {
       toast.error('Could not download receipt', err instanceof Error ? err.message : undefined);
@@ -331,7 +395,7 @@ export function SalesPage() {
               size="sm"
               variant="gold"
               loading={downloadingReceiptId === lastCompletedSale.id}
-              onClick={() => handleDownloadReceipt(lastCompletedSale.id, lastCompletedSale.receiptNo)}
+              onClick={() => handleDownloadReceipt(lastCompletedSale.id, lastCompletedSale.receiptNo, lastCompletedSale)}
               icon={<FileDown className="w-4 h-4" />}
             >
               Download Receipt PDF
