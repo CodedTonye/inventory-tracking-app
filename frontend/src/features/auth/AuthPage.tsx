@@ -234,8 +234,9 @@ export function AuthPage() {
       </div>
 
       {/* Right form panel */}
-      <div className="lg:col-span-6 xl:col-span-6 flex flex-col justify-center p-6 sm:p-10 relative">
-        <div className="absolute top-5 right-5 flex items-center gap-2">
+      <div className="lg:col-span-6 xl:col-span-6 flex flex-col justify-center p-4 sm:p-10 relative">
+        {/* Desktop floating top-right controls */}
+        <div className="hidden lg:flex absolute top-5 right-5 items-center gap-2">
           {(canInstall || isIosInstallable) && (
             <button
               type="button"
@@ -257,17 +258,42 @@ export function AuthPage() {
         </div>
 
         <div className="w-full max-w-md mx-auto">
-          <div className="lg:hidden flex items-center gap-2.5 mb-6">
-            <AppLogo size="md" />
-            <div>
-              <span className="text-lg font-extrabold text-[#102019] dark:text-white block leading-tight">
-                Inventory App
-              </span>
-              <span className="text-[11px] text-[#5d7469] dark:text-[#8ba89c]">Smart Stock &amp; Ledger</span>
+          {/* Mobile non-overlapping header row */}
+          <div className="lg:hidden flex items-center justify-between gap-2 mb-5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <AppLogo size="md" />
+              <div className="min-w-0">
+                <span className="text-base font-extrabold text-[#102019] dark:text-white block leading-tight truncate">
+                  Inventory App
+                </span>
+                <span className="text-[11px] text-[#5d7469] dark:text-[#8ba89c] block truncate">
+                  Smart Stock &amp; Ledger
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {(canInstall || isIosInstallable) && (
+                <button
+                  type="button"
+                  onClick={() => void triggerInstall()}
+                  className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-forest-700 hover:bg-forest-600 text-[11px] font-bold text-white shadow-sm"
+                >
+                  <Download className="w-3.5 h-3.5 text-gold-300" />
+                  Install
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label="Toggle light and dark theme"
+                className="p-2 rounded-xl border border-[#d4e1da] dark:border-[#1c352b] bg-white dark:bg-[#0c1a15] text-[#294036] dark:text-[#c7ded4] shadow-sm"
+              >
+                {theme === 'dark' ? <Sun className="w-4 h-4 text-gold-400" /> : <Moon className="w-4 h-4 text-forest-700" />}
+              </button>
             </div>
           </div>
 
-          <div className="card-surface animate-scale-in p-7 sm:p-8 shadow-xl shadow-forest-950/5 dark:shadow-black/30">
+          <div className="card-surface animate-scale-in p-5 sm:p-8 shadow-xl shadow-forest-950/5 dark:shadow-black/30">
             {/* Mode tabs */}
             <div className="grid grid-cols-2 p-1 rounded-xl bg-[#e9f1ed] dark:bg-[#11221b] mb-6">
               {(['login', 'register'] as const).map((tab) => (
@@ -327,7 +353,7 @@ export function AuthPage() {
                     hint="At least 3 letters before any space (e.g. Pereowei Mart)"
                     required
                   />
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <Select
                       label="Currency"
                       value={currency}

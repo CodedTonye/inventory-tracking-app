@@ -108,9 +108,9 @@ export function StockLedgerPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="w-56">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-3 w-full sm:w-auto">
+          <div className="w-full sm:w-56">
             <Select
               label="Filter by Product"
               value={productId}
@@ -127,7 +127,7 @@ export function StockLedgerPage() {
               ))}
             </Select>
           </div>
-          <div className="w-44">
+          <div className="w-full sm:w-44">
             <Select
               label="Movement Type"
               value={type}
@@ -169,7 +169,42 @@ export function StockLedgerPage() {
           />
         ) : (
           <>
-            <div className="overflow-x-auto">
+            {/* Mobile Stock Movement Cards (< md) */}
+            <div className="md:hidden divide-y divide-[#ebf2ee] dark:divide-[#172c24]">
+              {movements.map((m) => (
+                <div key={m.id} className="p-4 space-y-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-sm font-bold text-[#102019] dark:text-white leading-snug">{prodName(m.productId)}</p>
+                    <span
+                      className={`font-mono text-sm font-extrabold tabular-nums shrink-0 ${
+                        m.quantityChange > 0
+                          ? 'text-forest-700 dark:text-emerald-400'
+                          : 'text-terracotta-600 dark:text-red-400'
+                      }`}
+                    >
+                      {m.quantityChange > 0 ? `+${m.quantityChange}` : m.quantityChange}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-1.5">
+                      <Badge tone={typeTone[m.type]}>{m.type}</Badge>
+                      <span className="font-mono text-[#647d72]">Bal: {m.quantityAfter}</span>
+                    </div>
+                    <span className="text-[11px] text-[#647d72]">{formatDateTime(m.createdAt)}</span>
+                  </div>
+                  {(m.reason || m.referenceType) && (
+                    <p className="text-xs text-[#4f675c] dark:text-[#9cb7ab]">
+                      {m.referenceType ? `${m.referenceType}${m.referenceId ? ` #${m.referenceId}` : ''}` : ''}
+                      {m.referenceType && m.reason ? ' · ' : ''}
+                      {m.reason || ''}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Ledger Table (>= md) */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#e2ece7] dark:border-[#1a3128] bg-[#f7faf8] dark:bg-[#0a1612] text-[11px] font-bold uppercase tracking-wider text-[#5a7267] dark:text-[#86a497]">

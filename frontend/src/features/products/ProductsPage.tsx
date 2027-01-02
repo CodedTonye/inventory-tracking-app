@@ -401,7 +401,110 @@ export function ProductsPage() {
           />
         ) : (
           <>
-            <div className="overflow-x-auto">
+            {/* Mobile Product Cards (< md) — zero sideways scrolling */}
+            <div className="md:hidden divide-y divide-[#ebf2ee] dark:divide-[#172c24]">
+              {products.map((p) => {
+                const isOut = p.quantityOnHand === 0;
+                const pct =
+                  p.referenceLevel > 0 ? Math.min(100, Math.round((p.quantityOnHand / p.referenceLevel) * 100)) : 100;
+                return (
+                  <div key={p.id} className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-[#102019] dark:text-white truncate">{p.name}</p>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                          <span className="text-[11px] font-mono text-[#647d72] dark:text-[#86a497]">{p.sku}</span>
+                          {p.category && <Badge tone="neutral">{p.category}</Badge>}
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="text-sm font-extrabold font-mono tabular-nums text-[#102019] dark:text-white">
+                          {formatMoney(p.sellingPrice, currency)}
+                        </p>
+                        <p className="text-[11px] font-mono tabular-nums text-[#647d72]">
+                          Cost {formatMoney(p.costPrice, currency)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-mono font-bold tabular-nums text-[#102019] dark:text-white">
+                          {p.quantityOnHand} <span className="font-sans font-normal text-[#647d72]">{p.unit}</span>
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {p.expiryDate && (
+                            <Badge tone={p.expired ? 'danger' : p.expiringSoon ? 'gold' : 'emerald'}>
+                              {p.expired
+                                ? 'Expired'
+                                : p.expiringSoon && p.daysUntilExpiry !== null
+                                ? `Exp ${p.daysUntilExpiry}d`
+                                : formatDate(p.expiryDate)}
+                            </Badge>
+                          )}
+                          {isOut ? (
+                            <Badge tone="danger">Out</Badge>
+                          ) : p.lowStock ? (
+                            <Badge tone="gold">Low (&le;{p.lowStockThreshold})</Badge>
+                          ) : (
+                            <Badge tone="emerald">Healthy</Badge>
+                          )}
+                        </div>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-[#e4eee9] dark:bg-[#172e25] overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${
+                            isOut ? 'bg-terracotta-500' : p.lowStock ? 'bg-gold-500' : 'bg-forest-600 dark:bg-forest-400'
+                          }`}
+                          style={{ width: `${Math.max(pct, isOut ? 3 : 6)}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    {isManagerUp && (
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <span className="text-[11px] text-[#647d72] truncate">
+                          Dealer: {dealerName(p.preferredDealerId)}
+                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => {
+                              setAdjustProduct(p);
+                              setDelta('');
+                              setReason('');
+                            }}
+                            icon={<SlidersHorizontal className="w-3.5 h-3.5" />}
+                          >
+                            Adjust
+                          </Button>
+                          <button
+                            type="button"
+                            onClick={() => openEdit(p)}
+                            aria-label="Edit"
+                            className="p-2 rounded-lg border border-[#d4e1da] dark:border-[#1f392f] text-[#4f675c] dark:text-[#9cb7ab]"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleArchive(p)}
+                            aria-label="Delete"
+                            className="p-2 rounded-lg border border-[#d4e1da] dark:border-[#1f392f] text-terracotta-600"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Product Table (>= md) */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#e2ece7] dark:border-[#1a3128] bg-[#f7faf8] dark:bg-[#0a1612] text-[11px] font-bold uppercase tracking-wider text-[#5a7267] dark:text-[#86a497]">

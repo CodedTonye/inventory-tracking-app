@@ -467,10 +467,76 @@ export function AppShell() {
           </div>
         </header>
 
-        {/* Main page content */}
-        <main className="flex-1 p-4 sm:p-5 lg:p-6 max-w-[1440px] w-full mx-auto">
+        {/* Main page content (extra bottom clearance on mobile for the bottom navigation bar) */}
+        <main className="flex-1 p-3.5 sm:p-5 lg:p-6 pb-24 lg:pb-6 max-w-[1440px] w-full mx-auto">
           <Outlet />
         </main>
+
+        {/* Native-feel Mobile Bottom Navigation Bar (< lg) */}
+        <nav
+          aria-label="Mobile quick navigation"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#08130f]/95 backdrop-blur-md border-t border-[#d4e1da] dark:border-[#1c352b] pb-[env(safe-area-inset-bottom)]"
+        >
+          <div className="grid grid-cols-5 h-16 max-w-lg mx-auto px-1">
+            {[
+              { to: '/', label: 'Home', icon: <LayoutDashboard className="w-5 h-5" />, end: true },
+              { to: '/sales', label: 'Sell', icon: <ShoppingBag className="w-5 h-5" />, end: false },
+              { to: '/products', label: 'Products', icon: <Package className="w-5 h-5" />, end: false },
+            ].map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  cn(
+                    'flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors',
+                    isActive
+                      ? 'text-forest-700 dark:text-gold-400 font-bold'
+                      : 'text-[#5b7368] dark:text-[#86a497]'
+                  )
+                }
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </NavLink>
+            ))}
+
+            {isManagerUp ? (
+              <button
+                type="button"
+                onClick={() => navigate('/products?scan=1')}
+                className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-gold-700 dark:text-amber-300"
+              >
+                <ScanLine className="w-5 h-5" />
+                <span>Scan</span>
+              </button>
+            ) : (
+              <NavLink
+                to="/alerts"
+                className={({ isActive }) =>
+                  cn(
+                    'relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors',
+                    isActive
+                      ? 'text-forest-700 dark:text-gold-400 font-bold'
+                      : 'text-[#5b7368] dark:text-[#86a497]'
+                  )
+                }
+              >
+                <Bell className="w-5 h-5" />
+                <span>Alerts</span>
+              </NavLink>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-[#5b7368] dark:text-[#86a497]"
+            >
+              <Menu className="w-5 h-5" />
+              <span>Menu</span>
+            </button>
+          </div>
+        </nav>
       </div>
     </div>
   );

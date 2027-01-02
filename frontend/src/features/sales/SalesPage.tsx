@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ShoppingBag,
   Receipt,
@@ -64,6 +64,7 @@ export function SalesPage() {
   const [checkingOut, setCheckingOut] = useState(false);
   const [lastCompletedSale, setLastCompletedSale] = useState<SaleResponse | null>(null);
   const [downloadingReceiptId, setDownloadingReceiptId] = useState<number | null>(null);
+  const checkoutRef = useRef<HTMLFormElement>(null);
 
   // History state
   const [sales, setSales] = useState<SaleSummary[]>([]);
@@ -508,7 +509,7 @@ export function SalesPage() {
           </div>
 
           {/* Right Side: Checkout Panel */}
-          <form onSubmit={handleCheckout} className="lg:col-span-5 card-surface overflow-hidden sticky top-20">
+          <form ref={checkoutRef} onSubmit={handleCheckout} className="lg:col-span-5 card-surface overflow-hidden lg:sticky lg:top-20 scroll-mt-20">
             <div className="px-5 py-4 bg-forest-800 dark:bg-[#0b231b] text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ShoppingBag className="w-4 h-4 text-gold-400" />
@@ -701,12 +702,31 @@ export function SalesPage() {
               </Button>
             </div>
           </form>
+
+          {/* Mobile Sticky Jump-to-Checkout Bar when cart has items */}
+          {cart.length > 0 && (
+            <div className="lg:hidden fixed bottom-[72px] inset-x-3 z-20">
+              <button
+                type="button"
+                onClick={() => checkoutRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                className="w-full px-4 py-3 rounded-2xl bg-forest-800 dark:bg-forest-700 text-white shadow-xl border border-gold-400/40 flex items-center justify-between gap-3"
+              >
+                <span className="flex items-center gap-2 text-xs font-bold">
+                  <ShoppingBag className="w-4 h-4 text-gold-300" />
+                  {cart.reduce((acc, c) => acc + c.quantity, 0)} item(s) in basket
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold font-mono text-gold-300">
+                  {formatMoney(total, currency)} · Checkout ↓
+                </span>
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         /* Sales History Tab */
         <div className="space-y-4">
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="w-60">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-3">
+            <div className="w-full sm:w-60">
               <Input
                 label="Customer"
                 placeholder="Filter by customer name..."
@@ -717,7 +737,7 @@ export function SalesPage() {
                 }}
               />
             </div>
-            <div className="w-44">
+            <div className="w-full sm:w-44">
               <Select
                 label="Status"
                 value={statusFilter}

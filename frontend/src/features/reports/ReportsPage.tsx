@@ -168,7 +168,7 @@ export function ReportsPage() {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4 pt-2 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs">
             <div className="p-3.5 rounded-xl bg-[#f5f9f7] dark:bg-[#0a1612] flex items-center justify-between gap-2">
               <span className="flex items-center gap-2 font-semibold">
                 <span className="w-3 h-3 rounded-full bg-gold-500 shrink-0" /> Cost of Goods Sold ({cogsShare}%)
@@ -203,7 +203,7 @@ export function ReportsPage() {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4 pt-2 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs">
             <div className="p-3.5 rounded-xl bg-[#f5f9f7] dark:bg-[#0a1612] flex items-center justify-between">
               <span className="flex items-center gap-2 font-semibold">
                 <span className="w-3 h-3 rounded-full bg-forest-700 dark:bg-emerald-500" /> Collected ({collectedShare}%)

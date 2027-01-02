@@ -110,7 +110,7 @@ export function DealersPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <p className="text-sm text-[#5d7469] dark:text-[#8ba89c]">
           Manage your wholesale suppliers, payment terms, and live payable balances.
         </p>
@@ -209,7 +209,7 @@ export function DealersPage() {
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={editing ? `Edit ${editing.name}` : 'New Dealer'}>
         <form onSubmit={handleSave} className="space-y-4">
           <Input label="Dealer / Supplier Name *" value={name} onChange={(e) => setName(e.target.value)} required />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input label="Phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
             <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
