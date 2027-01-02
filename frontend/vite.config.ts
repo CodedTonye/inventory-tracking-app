@@ -1,8 +1,14 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { defineConfig, Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
-/** Emits /sw-precache.json containing all hashed JS/CSS build assets so the PWA Service Worker caches them offline. */
+/**
+ * Emits /sw-precache.json with all hashed JS/CSS build assets AND stamps dist/sw.js
+ * with a unique build version so installed phones auto-update and purge old caches on every deploy.
+ */
 function swPrecacheManifest(): Plugin {
+  const buildVersion = Date.now().toString(36);
   return {
     name: 'sw-precache-manifest',
     apply: 'build',
@@ -15,6 +21,13 @@ function swPrecacheManifest(): Plugin {
         fileName: 'sw-precache.json',
         source: JSON.stringify(assets, null, 2),
       });
+    },
+    closeBundle() {
+      const swPath = path.resolve(__dirname, 'dist', 'sw.js');
+      if (fs.existsSync(swPath)) {
+        const content = fs.readFileSync(swPath, 'utf8');
+        fs.writeFileSync(swPath, content.replace('__BUILD_VERSION__', buildVersion), 'utf8');
+      }
     },
   };
 }

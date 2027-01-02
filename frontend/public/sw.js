@@ -2,8 +2,9 @@
  * Security rule: NEVER cache /api/* responses in CacheStorage; tenant-scoped API data
  * and offline sales queues live strictly in per-business IndexedDB (offlineDb.ts).
  */
-const SHELL_CACHE = 'inventory-app-shell-v1';
-const RUNTIME_CACHE = 'inventory-app-runtime-v1';
+const BUILD_VERSION = '__BUILD_VERSION__';
+const SHELL_CACHE = `inventory-app-shell-${BUILD_VERSION}`;
+const RUNTIME_CACHE = `inventory-app-runtime-${BUILD_VERSION}`;
 
 const CORE_SHELL_URLS = [
   '/',

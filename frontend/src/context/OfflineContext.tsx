@@ -181,8 +181,8 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
             await removeOfflineSale(item.idempotencyKey);
             syncedCount++;
           } catch (err) {
-            if (err instanceof ApiError && err.status === 0) {
-              // Network dropped mid-sync; stop and try again later
+            // Transient network drop, expired session (401), or temporary 5xx: keep PENDING for next retry
+            if (err instanceof ApiError && (err.status === 0 || err.status === 401 || err.status >= 500)) {
               break;
             }
             failedCountLocal++;
@@ -230,13 +230,14 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
     };
   }, [syncNow]);
 
-  // Trigger a quiet background sync check when user restores session online with pending items
+  // Trigger one quiet background sync check when coming online or signing in with pending sales
+  const hasPending = pendingSales.some((p) => p.status === 'PENDING');
   useEffect(() => {
-    if (isOnline && activeBusinessId && pendingSales.some((p) => p.status === 'PENDING')) {
+    if (isOnline && activeBusinessId && hasPending) {
       const timer = window.setTimeout(() => void syncNow(true), 1200);
       return () => window.clearTimeout(timer);
     }
-  }, [isOnline, activeBusinessId, pendingSales, syncNow]);
+  }, [isOnline, activeBusinessId, hasPending, syncNow]);
 
   const queueOfflineSale = useCallback(
     async (input: QueueSaleInput): Promise<SaleResponse> => {
